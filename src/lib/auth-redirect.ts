@@ -1,0 +1,30 @@
+const allowedPaths = [
+  "/",
+  "/goals",
+  "/journal",
+  "/companion",
+  "/direction",
+  "/challenges",
+];
+
+export function getSafeAuthRedirect(value: string | null | undefined) {
+  if (!value) return "/";
+
+  const normalized = value.trim();
+  if (
+    !normalized.startsWith("/") ||
+    normalized.startsWith("//") ||
+    normalized.includes("\\") ||
+    normalized.includes("\u0000")
+  ) {
+    return "/";
+  }
+
+  return allowedPaths.some(
+    (path) =>
+      normalized === path ||
+      (path !== "/" && normalized.startsWith(`${path}/`)),
+  )
+    ? normalized
+    : "/";
+}
