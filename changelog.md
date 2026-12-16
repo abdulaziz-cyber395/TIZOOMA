@@ -5,6 +5,7 @@
 - Promoted habit tracking to the primary product: Today, My Habits, Calendar, Statistics and Settings.
 - Added authenticated calendar/history and daily, weekly and monthly statistics experiences with honest comparisons.
 - Added factual personal milestones derived only from saved, eligible habit sessions.
+- Corrected post-auth redirect allowlisting for the current habit routes and password reset.
 - Preserved legacy personal-development routes and user records while removing them from primary navigation.
 - Updated approved product requirements, information architecture, Today screen specification and decision log.
 - Kept habit schema changes additive and owner-scoped through Supabase RLS.

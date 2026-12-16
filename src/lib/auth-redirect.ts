@@ -1,5 +1,9 @@
 const allowedPaths = [
   "/",
+  "/habits",
+  "/calendar",
+  "/statistics",
+  "/auth/reset-password",
   "/goals",
   "/journal",
   "/companion",

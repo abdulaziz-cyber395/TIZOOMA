@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "validate:migration": "node scripts/validate-supabase-migration.cjs",
-    "test:habits": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-habit-metrics.mjs"
+    "test:habits": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-habit-metrics.mjs",
+    "test:auth": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-auth-redirect.mjs"
   },
   "keywords": [],
   "author": "",
