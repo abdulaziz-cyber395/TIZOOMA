@@ -1,35 +1,33 @@
 "use client";
 
 import { Compass } from "lucide-react";
-import { useSyncExternalStore } from "react";
-import { loadPersonalDirection } from "@/lib/personal-direction";
-
-function subscribeToDirection(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:direction-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:direction-updated", callback);
-  };
-}
-
-function getDirectionSnapshot() {
-  return JSON.stringify(loadPersonalDirection());
-}
-
-function getServerDirectionSnapshot() {
-  return "";
-}
+import { useEffect, useState } from "react";
+import { loadPersonalDirectionRemote } from "@/lib/supabase/persistence";
 
 export function DirectionSummary() {
-  const snapshot = useSyncExternalStore(
-    subscribeToDirection,
-    getDirectionSnapshot,
-    getServerDirectionSnapshot,
-  );
-  const direction = snapshot ? JSON.parse(snapshot) : { vision: "" };
+  const [vision, setVision] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  if (!direction.vision) {
+  useEffect(() => {
+    let active = true;
+    void loadPersonalDirectionRemote().then((result) => {
+      if (!active) return;
+      if (result.ok) setVision(result.data?.vision ?? "");
+      else setError(result.message);
+      setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setError("Your direction could not be loaded.");
+        setLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <p className="form-feedback form-feedback-error" role="alert">{error}</p>;
+  if (loading) return <p className="content-loading" role="status">Loading your direction…</p>;
+  if (!vision) {
     return (
       <div className="direction-empty">
         <Compass aria-hidden="true" size={18} />
@@ -41,7 +39,7 @@ export function DirectionSummary() {
   return (
     <div className="direction-summary">
       <Compass aria-hidden="true" size={18} />
-      <p>{direction.vision}</p>
+      <p>{vision}</p>
     </div>
   );
 }

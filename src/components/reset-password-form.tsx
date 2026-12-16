@@ -3,6 +3,7 @@
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -16,21 +17,34 @@ export function ResetPasswordForm() {
     text: string;
   } | null>(null);
   const [fieldError, setFieldError] = useState("");
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let active = true;
     const supabase = createSupabaseBrowserClient();
     void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setHasSession(Boolean(data.session));
       if (!data.session) {
         setFeedback({
           type: "error",
-          text: "This reset link is missing a valid session. Request a new password reset link.",
+          text: "This reset link is missing a valid session. Start a new password reset from sign-in.",
         });
       }
+    }).catch(() => {
+      if (!active) return;
+      setHasSession(false);
+      setFeedback({
+        type: "error",
+        text: "We could not verify this reset link. Start a new password reset from sign-in.",
+      });
     });
+    return () => { active = false; };
   }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (hasSession !== true) return;
     if (password.length < 6) {
       setFieldError("Choose a password with at least 6 characters.");
       setFeedback(null);
@@ -84,6 +98,7 @@ export function ResetPasswordForm() {
               id="reset-password"
               type={showPassword ? "text" : "password"}
               value={password}
+              disabled={hasSession !== true || loading}
               onChange={(event) => {
                 setPassword(event.target.value);
                 setFieldError("");
@@ -124,7 +139,13 @@ export function ResetPasswordForm() {
           </div>
         )}
 
-        <Button type="submit" className="auth-submit" disabled={loading}>
+        {hasSession === false && (
+          <Link className="reset-recovery-link" href="/sign-in">
+            Return to sign in to request another reset link
+          </Link>
+        )}
+
+        <Button type="submit" className="auth-submit" disabled={loading || hasSession !== true}>
           {loading && <LoaderCircle className="auth-loading" aria-hidden="true" size={17} />}
           {loading ? "Please wait..." : "Update password"}
         </Button>

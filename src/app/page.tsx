@@ -1,84 +1,34 @@
-import { Compass, Sparkles } from "lucide-react";
+import { CalendarDays, ChartNoAxesCombined, ListChecks } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { HabitTracker } from "@/components/habit-tracker";
 import { DesktopNavigation, MobileNavigation } from "@/components/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { DirectionSummary } from "@/components/direction-summary";
-import { GoalsSummary } from "@/components/goals-summary";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default function Home() {
-  return (
-    <div className="app-shell" id="home">
-      <DesktopNavigation />
+export default async function TodayPage() {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
-      <main className="main-content">
-        <header className="topbar">
-          <a className="mobile-brand" href="#home" aria-label="TIZOOMA home">
-            <span className="brand-mark" aria-hidden="true">
-              <Compass size={18} />
-            </span>
-            <span>TIZOOMA</span>
-          </a>
-          <div className="topbar-actions">
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <div className="dashboard">
-          <section className="welcome-panel" aria-labelledby="welcome-title">
-            <div className="welcome-overlay" />
-            <div className="welcome-content">
-              <p className="eyebrow">Welcome back</p>
-              <h1 id="welcome-title">What matters to you now?</h1>
-              <p className="welcome-focus">
-                A quiet place to understand what matters and choose a thoughtful next step.
-              </p>
-              <Button size="sm" asChild>
-                <Link href="/direction">
-                  <Compass aria-hidden="true" size={16} />
-                  Set a direction
-                </Link>
-              </Button>
-            </div>
-          </section>
-
-          <section className="bento-grid" aria-label="Personal development overview">
-            <article className="bento-card direction-card" id="direction">
-              <div className="section-heading">
-                <h2>My direction</h2>
-                <a className="text-action" href="/direction">
-                  Open
-                </a>
-              </div>
-              <DirectionSummary />
-            </article>
-
-            <article className="bento-card goals-card" id="goals">
-              <div className="section-heading">
-                <h2>Active goals</h2>
-                <a className="text-action" href="/goals">Open</a>
-              </div>
-              <GoalsSummary />
-            </article>
-
-            <article className="bento-card companion-card" id="companion">
-              <div className="companion-icon" aria-hidden="true">
-                <Sparkles size={20} />
-              </div>
-              <div>
-                <span className="card-kicker">Thinking partner</span>
-                <h2>Companion</h2>
-                <p>A private thinking partner for goals, challenges and reflection.</p>
-              </div>
-              <Button variant="secondary" size="sm" asChild>
-                <Link href="/companion">Open companion</Link>
-              </Button>
-            </article>
-          </section>
-        </div>
-      </main>
-
-      <MobileNavigation />
-    </div>
-  );
+  const name = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name.trim().split(/\s+/)[0] : "";
+  return <div className="app-shell">
+    <DesktopNavigation />
+    <main className="main-content">
+      <header className="topbar">
+        <Link className="mobile-brand" href="/" aria-label="TIZOOMA home"><span className="brand-mark" aria-hidden="true"><ListChecks size={18} /></span><span>TIZOOMA</span></Link>
+        <div className="topbar-actions"><span className="topbar-context">Today</span><ThemeToggle /></div>
+      </header>
+      <div className="page-content today-page">
+        <header className="today-heading"><p className="eyebrow">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</p><h1>{name ? `Good to see you, ${name}.` : "Today"}</h1><p>Make room for the practices you chose. A missed or quiet day is information, not a verdict.</p></header>
+        <HabitTracker compact />
+        <nav className="today-shortcuts" aria-label="Habit history and insights">
+          <Link href="/habits"><ListChecks size={17} /> Manage habits</Link>
+          <Link href="/calendar"><CalendarDays size={17} /> View calendar</Link>
+          <Link href="/statistics"><ChartNoAxesCombined size={17} /> See statistics</Link>
+        </nav>
+      </div>
+    </main>
+    <MobileNavigation />
+  </div>;
 }

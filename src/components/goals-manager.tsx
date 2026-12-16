@@ -1,45 +1,28 @@
 "use client";
 
 import { Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   emptyGoal,
   GoalMilestone,
   GoalStatus,
-  loadGoals,
   PersonalGoal,
-  saveGoals,
   createId,
 } from "@/lib/goals";
 import {
   loadGoalsRemote,
   saveGoalsRemote,
   deleteGoalRemote,
+  deleteGoalMilestoneRemote,
 } from "@/lib/supabase/persistence";
 
-function subscribeToGoals(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:goals-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:goals-updated", callback);
-  };
-}
-
-function getGoalsSnapshot() {
-  return JSON.stringify(loadGoals());
-}
-
-function getServerGoalsSnapshot() {
-  return "[]";
-}
-
-function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
-  const [goals, setGoals] = useState(initialGoals);
+function GoalsForm() {
+  const [goals, setGoals] = useState<PersonalGoal[]>([]);
   const [savedMessage, setSavedMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -47,8 +30,15 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
       if (!active) return;
       if (result.ok) {
         setGoals(result.data as PersonalGoal[]);
+      } else {
+        setLoadError(result.message);
       }
       setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setLoadError("Your goals could not be loaded. Check your connection and try again.");
+        setLoading(false);
+      }
     });
     return () => {
       active = false;
@@ -61,7 +51,6 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
       updatedAt: new Date().toISOString(),
     }));
     setGoals(timestamped);
-    saveGoals(timestamped);
   }
 
   function addGoal() {
@@ -75,10 +64,16 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
   }
 
   async function deleteGoal(id: string) {
-    persist(goals.filter((goal) => goal.id !== id));
-    const remote = await deleteGoalRemote(id);
-    if (!remote.ok) {
-      setSavedMessage(`${remote.message} The local view has been updated.`);
+    const deleted = goals.find((goal) => goal.id === id);
+    setGoals(goals.filter((goal) => goal.id !== id));
+    try {
+      const remote = await deleteGoalRemote(id);
+      if (remote.ok) return;
+      if (deleted) setGoals((current) => current.some((goal) => goal.id === id) ? current : [...current, deleted]);
+      setSavedMessage(remote.message);
+    } catch {
+      if (deleted) setGoals((current) => current.some((goal) => goal.id === id) ? current : [...current, deleted]);
+      setSavedMessage("This goal could not be deleted. It remains available.");
     }
   }
 
@@ -120,16 +115,38 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
     );
   }
 
+  async function deleteMilestone(goalId: string, milestoneId: string) {
+    const goal = goals.find((item) => item.id === goalId);
+    const milestone = goal?.milestones.find((item) => item.id === milestoneId);
+    setGoals((current) => current.map((item) => item.id === goalId
+      ? { ...item, milestones: item.milestones.filter((entry) => entry.id !== milestoneId) }
+      : item));
+    try {
+      const result = await deleteGoalMilestoneRemote(goalId, milestoneId);
+      if (!result.ok) {
+        if (milestone) setGoals((current) => current.map((item) => item.id === goalId
+          ? { ...item, milestones: item.milestones.some((entry) => entry.id === milestoneId) ? item.milestones : [...item.milestones, milestone] }
+          : item));
+        setSavedMessage(result.message);
+      }
+    } catch {
+      if (milestone) setGoals((current) => current.map((item) => item.id === goalId
+        ? { ...item, milestones: item.milestones.some((entry) => entry.id === milestoneId) ? item.milestones : [...item.milestones, milestone] }
+        : item));
+      setSavedMessage("This milestone could not be removed. Your goal remains available.");
+    }
+  }
+
   async function saveGoalsForm() {
     setSaving(true);
-    persist(goals);
-    const remote = await saveGoalsRemote(goals);
-    setSavedMessage(
-      remote.ok
-        ? "Your goals are saved privately."
-        : `${remote.message} A local copy is still available on this device.`,
-    );
-    setSaving(false);
+    try {
+      const remote = await saveGoalsRemote(goals);
+      setSavedMessage(remote.ok ? "Your goals are saved privately." : remote.message);
+    } catch {
+      setSavedMessage("Your goals could not be saved. Your edits remain here; try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -139,11 +156,12 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
           Loading your goals...
         </p>
       )}
+      {loadError && <p className="form-feedback form-feedback-error" role="alert">{loadError}</p>}
       {goals.length === 0 ? (
         <section className="goals-empty">
           <h2>Begin with one outcome that matters</h2>
           <p>A goal can have a reason, milestones and one practical next action.</p>
-          <Button type="button" onClick={addGoal}>
+          <Button type="button" onClick={addGoal} disabled={loading || Boolean(loadError)}>
             <Plus aria-hidden="true" size={16} />
             Create a goal
           </Button>
@@ -159,6 +177,7 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
                   variant="ghost"
                   size="sm"
                   onClick={() => deleteGoal(goal.id)}
+                  disabled={loading || saving}
                 >
                   <Trash2 aria-hidden="true" size={15} />
                   Delete
@@ -297,6 +316,16 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
                           }
                           aria-label="Milestone due date"
                         />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove milestone ${milestone.title || "without a title"}`}
+                          onClick={() => deleteMilestone(goal.id, milestone.id)}
+                          disabled={saving || loading}
+                        >
+                          <Trash2 aria-hidden="true" size={15} />
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -304,7 +333,7 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
               </div>
             </section>
           ))}
-          <Button type="button" variant="secondary" onClick={addGoal}>
+          <Button type="button" variant="secondary" onClick={addGoal} disabled={loading || saving || Boolean(loadError)}>
             <Plus aria-hidden="true" size={16} />
             Add another goal
           </Button>
@@ -316,7 +345,7 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
           <p role="status" aria-live="polite">
             {savedMessage}
           </p>
-          <Button type="button" onClick={saveGoalsForm} disabled={saving}>
+          <Button type="button" onClick={saveGoalsForm} disabled={saving || loading || Boolean(loadError)}>
             <Check aria-hidden="true" size={16} />
             Save goals
           </Button>
@@ -326,12 +355,4 @@ function GoalsForm({ initialGoals }: { initialGoals: PersonalGoal[] }) {
   );
 }
 
-export function GoalsManager() {
-  const snapshot = useSyncExternalStore(
-    subscribeToGoals,
-    getGoalsSnapshot,
-    getServerGoalsSnapshot,
-  );
-  const initialGoals = snapshot ? (JSON.parse(snapshot) as PersonalGoal[]) : [];
-  return <GoalsForm key={snapshot} initialGoals={initialGoals} />;
-}
+export function GoalsManager() { return <GoalsForm />; }

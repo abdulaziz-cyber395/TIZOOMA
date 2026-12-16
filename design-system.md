@@ -1,10 +1,10 @@
-# Personal Growth Companion — Design System
+# TIZOOMA — Design System
 
 **Document:** `design-system.md`  
-**Version:** 1.0  
-**Status:** Approved design direction  
-**Date:** 14 December 2026  
-**Project:** Personal Growth Companion  
+**Version:** 2.0
+**Status:** Approved design direction
+**Date:** 15 December 2026
+**Project:** TIZOOMA
 
 ---
 
@@ -14,7 +14,7 @@ This document records the approved visual and user-interface design decisions fo
 
 The design must support the product's purpose: helping one person understand themselves, manage their goals, develop capabilities, work through challenges, reflect on experiences, and make meaningful progress.
 
-The interface must not look or behave like a conventional habit tracker or a generic AI-generated productivity dashboard.
+The interface combines practical routine tracking with deeper personal development, without looking like a generic habit tracker or analytics template.
 
 ### Decision status
 
@@ -26,13 +26,13 @@ The visual direction and principles in this document are approved. Exact screen 
 
 ### 2.1 Core identity
 
-The product's visual identity is:
+The product's approved visual identity is **Earth & Clay**:
 
-**Nature-inspired. Dark. Modern. Refined. Calm. Glassmorphic.**
+**Premium editorial. Warm. Human. Grounded. Modern. Refined. Calm.**
 
-The experience should feel like a beautiful, peaceful, sophisticated digital environment for reflection, learning, planning, and personal growth. It should feel personal and inviting without becoming decorative, distracting, or overly sentimental.
+The experience should feel like a sophisticated personal-development environment for practice, reflection, learning and thoughtful action. Use editorial typography, generous spacing and useful performance data without becoming decorative, distracting, or overly sentimental.
 
-The intended atmosphere takes inspiration from a quiet forest at dusk: deep natural greens, dark neutral surfaces, subtle lighting, organic photography, and clear typography.
+The atmosphere draws from warm earth, soft clay, sand and natural light. It should feel like a thoughtful space for steady growth—not a brown-themed or rustic interior-design website.
 
 ### 2.2 Design philosophy
 
@@ -59,10 +59,10 @@ The design is built around four ideas:
 
 Use a modern, nature-inspired interface with:
 
-- Dark neutral backgrounds with forest-green undertones.
-- A complementary light theme.
+- Warm charcoal backgrounds and terracotta accents.
+- A soft cream and warm-sand light theme.
 - Restrained glassmorphism.
-- Evergreen and sage as the main colour identity.
+- Terracotta as a restrained signature accent, with warm sand and earth brown supporting it.
 - Large, clean typography.
 - Bento-grid composition where it improves information hierarchy.
 - Minimal navigation and low visual clutter.
@@ -74,7 +74,7 @@ Use a modern, nature-inspired interface with:
 
 Avoid the appearance of:
 
-- A conventional habit tracker dominated by streaks and checklists.
+- A generic habit-tracker template dominated by meaningless streaks and checklists.
 - A generic SaaS analytics dashboard filled with charts and metrics.
 - A template-generated productivity interface.
 - A generic AI-generated dashboard or “AI slop” aesthetic.
@@ -83,51 +83,50 @@ Avoid the appearance of:
 
 ---
 
-## 4. Colour system
+## 4. Earth & Clay colour system
 
-The colour system must reflect the product's purpose and natural visual identity. The main palette is based on graphite, forest slate, evergreen, and sage. Supporting colours should remain restrained.
+The palette is warm, calm and contemporary. Use semantic CSS variables so both themes, states and shared components remain coherent. The light and dark themes are designed separately, not mechanically inverted.
 
-### 4.1 Dark theme — primary theme
-
-The dark theme is the primary visual expression of the product.
+### 4.1 Light theme
 
 | Token / role | Hex value | Usage |
 |---|---|---|
-| Deep graphite | `#171E1B` | Main application background |
-| Forest slate | `#222D28` | Elevated surfaces and panels |
-| Elevated surface | `#303C35` | Secondary containers and selected surfaces |
-| Soft sage | `#A6C9B1` | Primary accent, selected states, and key actions |
-| Primary text | `#F0F4EF` | Main headings and important text |
-| Muted text | `#A6B4AA` | Descriptions and supporting text |
+| Warm sand | `#F3EDE3` | Main background |
+| Soft cream | `#FFFCF6` | Primary surface |
+| Light earthy neutral | `#EAE1D5` | Elevated surface |
+| Warm charcoal | `#302923` | Primary text |
+| Secondary text | `#665B52` | Supporting copy |
+| Muted text | `#6B5F55` | Quiet labels (contrast-adjusted from `#81766C`) |
+| Borders | `#DED3C7` | Subtle boundaries |
+| Terracotta | `#B96546` | Signature graphics and selected accents |
+| Accessible terracotta | `#A75236` | Text, focus and primary controls when contrast is needed |
+| Earth brown | `#96634C` | Supporting accent |
 
-The palette should retain a natural green undertone without making the interface look uniformly green. Graphite and slate remain the dominant surfaces; sage is an accent, not a background colour for every component.
-
-### 4.2 Light theme
-
-The light theme must be a considered companion to the dark theme, not a simple colour inversion.
+### 4.2 Dark theme
 
 | Token / role | Hex value | Usage |
 |---|---|---|
-| Soft background | `#F3F5F0` | Main application background |
-| White surface | `#FFFFFF` | Cards, panels, and content surfaces |
-| Subtle surface | `#E7EDE6` | Secondary containers and selected surfaces |
-| Evergreen | `#386B49` | Primary accent and key actions |
-| Primary text | `#202C24` | Main headings and important text |
-| Muted text | `#68766B` | Descriptions and supporting text |
+| Earth black | `#1B1916` | Main background |
+| Warm charcoal surface | `#29231E` | Primary surface |
+| Elevated earth | `#342B24` | Elevated surface |
+| Warm cream | `#F3EDE3` | Primary text |
+| Secondary text | `#D4C8BA` | Supporting copy |
+| Muted sand | `#B3A597` | Quiet labels |
+| Warm border | `#463A30` | Subtle boundaries |
+| Soft terracotta | `#D48A68` | Signature accent and controls |
+| Warm sand | `#C09A7C` | Supporting accent |
 
-The light theme should retain the same natural, calm identity as the dark theme. Avoid harsh pure-white page backgrounds and overly saturated green areas.
+### 4.3 Contrast and semantic states
 
-### 4.3 Supporting accent
-
-A muted amber may be used sparingly for milestones, noteworthy events, or attention indicators. It must not compete with evergreen and sage or become a routine decorative colour.
+The light-theme muted label is slightly darkened from the supplied starting value for WCAG AA contrast on warm sand. The terracotta signature colour is not used for small text where it falls short of 4.5:1; use accessible terracotta for text and buttons. Preserve distinct success, warning, error and informational colours. Terracotta is not a status colour.
 
 ### 4.4 Colour usage rules
 
 - Use colour to communicate hierarchy, interaction, status, or meaning.
-- Keep primary and secondary accents restrained.
+- Keep terracotta and earth-brown accents restrained; important actions need visual space.
 - Do not give every card its own accent colour.
 - Avoid unnecessary gradients and colour transitions.
-- Avoid neon green, glowing purple, electric blue, or other high-saturation accents as the main identity.
+- Avoid neon, bright-orange surfaces, and excessive brown or burgundy styling.
 - Maintain readable contrast in both themes.
 - Use the same semantic colour roles across dark and light themes.
 
@@ -158,30 +157,35 @@ Theme support is a system-wide requirement; it must not be implemented only on t
 
 ### 6.1 Approved glass treatment
 
-Glassmorphism is a defining visual characteristic, but it must be restrained and functional.
+Refined glassmorphism is a signature layer of the Earth & Clay system. Use genuine translucent surfaces and backdrop blur selectively; preserve contrast and keep primary work areas grounded on solid surfaces.
 
-Use:
+Light theme:
 
-- Translucent surface backgrounds.
-- Subtle backdrop blur.
-- Thin, low-contrast borders.
-- Soft and restrained shadows.
-- Clear separation between layered surfaces.
-- Strong text and control contrast.
+- Glass background: warm cream `rgba(255, 252, 246, 0.72–0.84)`.
+- Border: low-opacity warm-white edge.
+- Backdrop blur: `14–22px`.
+- Soft, diffuse warm shadow.
+
+Dark theme:
+
+- Glass background: elevated earth `rgba(52, 43, 36, 0.65–0.78)`.
+- Border: low-opacity warm-cream edge.
+- Backdrop blur: `14–22px`.
+- Soft, controlled shadow and a restrained inset highlight.
 
 ### 6.2 Where glass is appropriate
 
 Glass treatment may be used for:
 
-- Selected dashboard panels and bento tiles.
-- Floating menus and overlays.
-- Dialogs and popovers.
-- The companion interface where it improves the sense of depth.
-- Selected cards placed over photographic backgrounds.
+- Floating desktop/mobile navigation.
+- Selected dashboard panels and bento tiles, including real performance summaries.
+- Contextual overlays, dialogs, popovers and drawers.
+- A small number of selected interactive surfaces where depth improves hierarchy.
+- Authentication panels layered over purposeful photography.
 
 ### 6.3 Where glass should not be forced
 
-Do not apply glass to every component by default. Functional forms, tables, long-form writing areas, and dense information views may use solid or lightly tinted surfaces when that improves readability.
+Do not apply glass to every component by default. Keep forms, session notes, goal editors, companion writing areas and long-form text on solid or nearly solid surfaces. Prefer solid cards over redundant layers.
 
 ### 6.4 Glassmorphism restrictions
 
@@ -191,8 +195,16 @@ Do not apply glass to every component by default. Functional forms, tables, long
 - Do not stack many translucent layers without a clear purpose.
 - Do not make every card appear to float.
 - Do not sacrifice performance or accessibility for the effect.
+- Provide a solid surface fallback when backdrop filters are unavailable.
+- Avoid applying expensive filters to numerous large surfaces at once; target roughly `14–22px`, not stronger blur.
 
 Glassmorphism should add refinement, not visual noise.
+
+### 6.5 Shape and corner treatment
+
+- Prefer restrained 8–14 px corner radii for cards, panels, and controls.
+- Reserve pill shapes for semantic chips and compact status indicators.
+- Avoid oversized rounded cards and decorative capsule controls.
 
 ---
 
@@ -424,7 +436,7 @@ Use icons only when they improve recognition or navigation. Maintain a consisten
 
 ### 12.4 Charts and indicators
 
-Use charts, progress indicators, and status labels only when they communicate something meaningful about the user's development. Do not add graphs, percentages, streak counters, or progress rings merely to make the dashboard look more like a productivity app.
+Use charts, progress indicators, completion rates and streaks when they answer a real question about planned and recorded activity. State their timeframe and calculation; never count unscheduled or paused days as failures or add metrics merely for decoration.
 
 ---
 
@@ -564,15 +576,15 @@ A screen or component should not be considered complete until it satisfies the r
 
 | Area | Approved decision |
 |---|---|
-| Overall identity | Nature-inspired, dark, modern, refined, calm, glassmorphic |
-| Primary theme | Dark neutral with forest-green undertones |
-| Secondary theme | Complementary light neutral theme |
+| Overall identity | Earth & Clay: warm, human, grounded, modern, refined |
+| Primary theme | Dark earth black and warm charcoal |
+| Secondary theme | Warm sand, cream and earthy neutral |
 | Theme options | Dark, Light, System |
-| Main palette | Graphite, forest slate, evergreen, sage, soft white, muted text |
-| Supporting accent | Muted amber, used sparingly |
+| Main palette | Warm sand, cream, warm charcoal, earth black and clay |
+| Signature accent | Terracotta, used sparingly with contrast-safe variants |
 | Primary typeface | Geist Sans |
 | Layout style | Bento grid where useful |
-| Surface treatment | Restrained glassmorphism |
+| Surface treatment | Refined, selective glassmorphism (14–22px blur; warm translucent theme tokens) |
 | Background imagery | Selective natural photography in meaningful sections |
 | Mobile strategy | Mobile-first; desktop progressively enhanced |
 | Navigation | Minimal; five-destination proposed mobile navigation |
@@ -588,7 +600,7 @@ A screen or component should not be considered complete until it satisfies the r
 
 ## 19. Final design principle
 
-> Nature gives the platform its atmosphere. Glass gives it its character. Typography gives it its personality. Simplicity gives it its elegance.
+> Warmth gives the platform its welcome. Earth & Clay gives it its identity. Typography gives it its clarity. Simplicity gives it its elegance.
 
 Every design decision should support the central purpose of the Personal Growth Companion: creating a calm, beautiful, practical environment that helps the user understand themselves, develop their capabilities, work through challenges, and make meaningful progress.
 

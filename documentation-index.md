@@ -1,8 +1,8 @@
 # TIZOOMA — Documentation Index
 
-**Version:** 1.0  
+**Version:** 2.0  
 **Status:** Current documentation map  
-**Last reviewed:** 14 December 2026
+**Last reviewed:** 16 December 2026
 
 ## Purpose
 
@@ -38,7 +38,7 @@ If a conflict is found, do not guess. Record it, resolve it, then update the aff
 |---|---|---|
 | [`vision.md`](vision.md) | Original motivation and product vision; preserves the historical working title | Existing under the filename `vision.md` |
 | `product-vision.md` | Alternate proposed filename for the original vision | Not needed as a separate file; use `vision.md` |
-| [`product-requirements.md`](product-requirements.md) | Product goals, requirements and acceptance criteria | Existing; initial baseline |
+| [`product-requirements.md`](product-requirements.md) | Approved habit-tracking scope, requirements and acceptance criteria | Existing; approved 16 December 2026 |
 | `mvp-scope.md` | First-release scope and exclusions | Planned; not currently present |
 | `feature-specifications.md` | Behaviour of the main product capabilities | Planned; not currently present |
 | `product-research-notes.md` | Evidence informing product principles and limitations | Planned; not currently present |
@@ -48,7 +48,7 @@ If a conflict is found, do not guess. Record it, resolve it, then update the aff
 
 | Document | Responsibility | Status |
 |---|---|---|
-| [`information-architecture.md`](information-architecture.md) | Navigation, sections and content relationships | Existing; initial baseline |
+| [`information-architecture.md`](information-architecture.md) | Five core destinations and habit content structure | Existing; approved 16 December 2026 |
 | `user-flows.md` | End-to-end journeys and edge cases | Planned; not currently present |
 
 ### 03 — Design
@@ -57,7 +57,7 @@ If a conflict is found, do not guess. Record it, resolve it, then update the aff
 |---|---|---|
 | [`design-system.md`](design-system.md) | Themes, palette, type, glass, layout and visual rules | Existing; approved |
 | [`image-usage-guidelines.md`](image-usage-guidelines.md) | Photography, image placement, licensing and optimization | Existing; approved |
-| [`dashboard-design.md`](dashboard-design.md) | Dashboard composition and behaviour | Existing; initial design specification |
+| [`dashboard-design.md`](dashboard-design.md) | Today screen composition and behavior | Existing; approved 16 December 2026 |
 | `screen-specifications.md` | Requirements for each main screen | Planned; not currently present |
 | `component-guidelines.md` | Reusable components and states | Planned; not currently present |
 | `responsive-design.md` | Mobile-first behaviour and breakpoints | Planned; not currently present |

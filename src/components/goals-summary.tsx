@@ -2,33 +2,33 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { loadGoals, PersonalGoal } from "@/lib/goals";
-
-function subscribeToGoals(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:goals-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:goals-updated", callback);
-  };
-}
-
-function getGoalsSnapshot() {
-  return JSON.stringify(loadGoals());
-}
-
-function getServerGoalsSnapshot() {
-  return "[]";
-}
+import { useEffect, useState } from "react";
+import { PersonalGoal } from "@/lib/goals";
+import { loadGoalsRemote } from "@/lib/supabase/persistence";
 
 export function GoalsSummary() {
-  const snapshot = useSyncExternalStore(
-    subscribeToGoals,
-    getGoalsSnapshot,
-    getServerGoalsSnapshot,
-  );
-  const goals = snapshot ? (JSON.parse(snapshot) as PersonalGoal[]) : [];
+  const [goals, setGoals] = useState<PersonalGoal[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void loadGoalsRemote().then((result) => {
+      if (!active) return;
+      if (result.ok) setGoals(result.data as PersonalGoal[]);
+      else setError(result.message);
+      setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setError("Your goals could not be loaded.");
+        setLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <p className="form-feedback form-feedback-error" role="alert">{error}</p>;
+  if (loading) return <p className="content-loading" role="status">Loading your goals…</p>;
   const activeGoal = goals.find((goal) => goal.status === "active");
 
   if (!activeGoal) {

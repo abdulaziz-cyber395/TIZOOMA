@@ -6,25 +6,25 @@
 
 ## Current milestone
 
-**Phase 2: Personal identity and direction**
+**Production release of the primary habit tracker**
 
-Status: **IN PROGRESS**
+Status: **IN PROGRESS — release validation and deployment**
 
-The application foundation and dashboard are implemented. Phase 2 now provides a local-first Personal Direction screen for a personal vision, values and principles.
+The release scope is Today, My Habits, Calendar, Statistics and Settings, backed by authenticated Supabase persistence and owner-scoped RLS. Flexible schedules, pause/resume, templates, weekly review, streak history, factual milestones and JSON export are included. The owner confirmed production configuration and migrations are ready.
+
+Scheduled reminders and a year-view heatmap are deferred. Achievements remain factual summaries only; badges, rankings and pressure copy are out of scope.
 
 ## Phase overview
 
 | Phase | Objective | Status |
 |---|---|---|
-| 1. Foundation and dashboard | App shell, design tokens, navigation, themes and dashboard | Complete |
-| 2. Personal identity and direction | Profile, vision, values, principles and direction | Complete |
-| 3. Goals and personal projects | Persistent goals, milestones and next actions | Complete |
-| 4. Personal challenges | Challenge capture, action planning and review | Complete |
-| 5. Journal and reflection | Persistent entries, prompts and weekly review | Complete |
-| 6. Learning and development | Skills, plans, practice and evidence | Not started |
-| 7. Intelligent companion | Opt-in server-side AI and explicit confirmations | In progress |
-| 8. Integration and insights | Cross-feature dashboard and companion context | Not started |
-| 9. Testing, security and deployment | End-to-end testing, RLS, accessibility and Netlify release | Not started |
+| 1. Foundation and dashboard | App shell, themes, navigation and Today | Complete |
+| 2–6. Personal-development modules | Retained secondary routes and records | Existing |
+| 7. Intelligent companion | Optional AI integration | Deferred |
+| 8. Habit tracking and insights | Schedules, records, calendar, statistics and export | Complete |
+| 9. Testing, security and deployment | Release checks and Netlify production deploy | In progress |
+
+The detailed phase notes below preserve the history of the earlier personal-growth prototype. The current release scope and acceptance criteria are governed by the 16 December 2026 decision log and product requirements.
 
 ## Authentication and AI setup
 
@@ -116,27 +116,17 @@ The application foundation and dashboard are implemented. Phase 2 now provides a
 
 **Status: COMPLETE — local-first prototype**
 
-## Testing status
+## Current release validation
 
-**Status: VISUAL AND BACKEND REFINEMENT IN PROGRESS**
+- Habit metrics tests, migration/RLS validation and ESLint pass.
+- The production Next.js build passes with the bundled Webpack builder.
+- Production Supabase environment, Auth redirects and migrations are confirmed by the owner; do not store their values in this document.
+- A real authenticated sign-in and database-write smoke test remains dependent on the production account/session.
 
-- Manrope is installed through `next/font/google`.
-- Supabase Auth and private-route guards are implemented.
-- Existing Direction, Goals, Challenges and Journal editors include authenticated Supabase load/save adapters.
-- Remote Supabase database lint and advisors have been run.
-- Production build, lint, TypeScript and migration security validation pass.
-- A real authenticated end-to-end sign-in and database write test requires a test account/session.
+## Remaining release gate
 
-## Known issues
+- Publish the validated release commit to the production `main` branch and verify the resulting Netlify deployment.
+- Confirm authenticated sign-in and habit create/check-in against production after deployment.
+- Reminders and year-view heatmap remain deferred.
 
-- Supabase authentication and persistence are not yet configured.
-- Most navigation destinations are prototype anchors rather than application routes.
-- Supabase and authentication are not configured, so Phase 2 and 3 persistence is local to the browser.
-- Image licences and optimization variants are not fully recorded.
-
-## Dependencies and next work
-
-1. Restore Node.js/npm to the development PATH or invoke a known local runtime.
-2. Run and resolve lint, TypeScript and build validation.
-3. Perform responsive and theme review.
-4. Choose whether to implement static foundation routes or begin Supabase-backed Personal Direction first.
+Image source/licence documentation remains a separate asset-maintenance task and is not a blocker for the habit-tracker release.

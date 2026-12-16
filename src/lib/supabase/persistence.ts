@@ -1,4 +1,6 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { Habit, HabitSession, HabitSessionStatus, HabitStatus } from "@/lib/habits";
+import { createId } from "@/lib/goals";
 
 export type PersistenceResult =
   | { ok: true }
@@ -10,6 +12,138 @@ async function getOwnerId() {
     data: { user },
   } = await supabase.auth.getUser();
   return { supabase, ownerId: user?.id ?? null };
+}
+
+export async function loadHabitsRemote() {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to load your routines." };
+  const [{ data: habits, error: habitsError }, { data: sessions, error: sessionsError }, { data: pauses, error: pausesError }] = await Promise.all([
+    supabase.from("habits").select("*").eq("owner_id", ownerId).order("created_at", { ascending: true }),
+    supabase.from("habit_sessions").select("id,habit_id,session_date,status,quantity,duration_minutes,note").eq("owner_id", ownerId).order("session_date", { ascending: false }),
+    supabase.from("habit_pause_periods").select("habit_id,paused_on,resumed_on").eq("owner_id", ownerId).order("paused_on", { ascending: true }),
+  ]);
+  if (habitsError || sessionsError || pausesError) {
+    return { ok: false as const, message: "Your routines could not be loaded. Please refresh and try again." };
+  }
+  const data: Habit[] = (habits ?? []).map((habit) => ({
+    id: habit.id,
+    name: habit.name,
+    description: habit.description,
+    purpose: habit.purpose,
+    category: habit.category,
+    timeOfDay: habit.time_of_day,
+    frequency: habit.frequency,
+    weekdays: habit.weekdays ?? [],
+    weeklyTarget: habit.weekly_target,
+    targetQuantity: habit.target_quantity,
+    targetUnit: habit.target_unit,
+    targetDurationMinutes: habit.target_duration_minutes,
+    startDate: habit.start_date,
+    timeZone: habit.time_zone,
+    status: habit.status,
+    pausedSince: habit.paused_since,
+    archivedOn: habit.archived_on,
+    goalId: habit.goal_id,
+    developmentAreaId: habit.development_area_id,
+    pausePeriods: (pauses ?? []).filter((period) => period.habit_id === habit.id).map((period) => ({ pausedOn: period.paused_on, resumedOn: period.resumed_on })),
+  }));
+  const records: HabitSession[] = (sessions ?? []).map((session) => ({
+    id: session.id,
+    habitId: session.habit_id,
+    date: session.session_date,
+    status: session.status,
+    quantity: session.quantity,
+    durationMinutes: session.duration_minutes,
+    note: session.note,
+  }));
+  return { ok: true as const, data, sessions: records };
+}
+
+export type NewHabitInput = Omit<Habit, "id" | "status" | "pausedSince" | "archivedOn" | "pausePeriods">;
+
+export async function createHabitRemote(habit: NewHabitInput) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to save this routine." };
+  const { error } = await supabase.from("habits").insert({
+    owner_id: ownerId,
+    name: habit.name.trim(),
+    description: habit.description.trim(),
+    purpose: habit.purpose.trim(),
+    category: habit.category,
+    time_of_day: habit.timeOfDay,
+    frequency: habit.frequency,
+    weekdays: habit.weekdays,
+    weekly_target: habit.weeklyTarget,
+    target_quantity: habit.targetQuantity,
+    target_unit: habit.targetUnit.trim(),
+    target_duration_minutes: habit.targetDurationMinutes,
+    start_date: habit.startDate,
+    time_zone: habit.timeZone,
+    goal_id: habit.goalId,
+    development_area_id: habit.developmentAreaId,
+  });
+  return error ? { ok: false as const, message: "This routine could not be saved. Please check the details and try again." } : { ok: true as const };
+}
+
+export async function updateHabitRemote(habit: Habit) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to update this routine." };
+  const { error } = await supabase.from("habits").update({
+    name: habit.name.trim(),
+    description: habit.description.trim(),
+    purpose: habit.purpose.trim(),
+    category: habit.category,
+    time_of_day: habit.timeOfDay,
+    frequency: habit.frequency,
+    weekdays: habit.weekdays,
+    weekly_target: habit.weeklyTarget,
+    target_quantity: habit.targetQuantity,
+    target_unit: habit.targetUnit.trim(),
+    target_duration_minutes: habit.targetDurationMinutes,
+    start_date: habit.startDate,
+    time_zone: habit.timeZone,
+    goal_id: habit.goalId,
+    development_area_id: habit.developmentAreaId,
+    updated_at: new Date().toISOString(),
+  }).eq("id", habit.id).eq("owner_id", ownerId);
+  return error ? { ok: false as const, message: "This routine could not be updated." } : { ok: true as const };
+}
+
+export async function updateHabitStatusRemote(habitId: string, status: HabitStatus, date: string) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to update this routine." };
+  const { data, error } = await supabase.rpc("set_habit_status", {
+    p_habit_id: habitId,
+    p_status: status,
+    p_date: date,
+  });
+  return error || !data
+    ? { ok: false as const, message: "This routine could not be updated." }
+    : { ok: true as const };
+}
+
+export async function recordHabitSessionRemote(session: {
+  habitId: string;
+  date: string;
+  status: HabitSessionStatus;
+  quantity: number | null;
+  durationMinutes: number | null;
+  note: string;
+}) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to record this session." };
+  const { error } = await supabase.from("habit_sessions").upsert({
+    id: createId(),
+    owner_id: ownerId,
+    habit_id: session.habitId,
+    session_date: session.date,
+    status: session.status,
+    quantity: session.quantity,
+    duration_minutes: session.durationMinutes,
+    note: session.note.trim(),
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "owner_id,habit_id,session_date" });
+  return error ? { ok: false as const, message: "This session could not be saved. Please try again." } : { ok: true as const };
 }
 
 export async function loadPersonalDirectionRemote() {
@@ -183,6 +317,22 @@ export async function deleteGoalRemote(goalId: string) {
 
   return error
     ? { ok: false as const, message: "This goal could not be deleted." }
+    : { ok: true as const };
+}
+
+export async function deleteGoalMilestoneRemote(goalId: string, milestoneId: string) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to remove this milestone." };
+
+  const { error } = await supabase
+    .from("goal_milestones")
+    .delete()
+    .eq("id", milestoneId)
+    .eq("goal_id", goalId)
+    .eq("owner_id", ownerId);
+
+  return error
+    ? { ok: false as const, message: "This milestone could not be removed." }
     : { ok: true as const };
 }
 
@@ -373,5 +523,96 @@ export async function deleteJournalEntryRemote(entryId: string) {
 
   return error
     ? { ok: false as const, message: "This journal entry could not be deleted." }
+    : { ok: true as const };
+}
+
+export type DevelopmentPractice = {
+  id: string;
+  sessionDate: string;
+  activity: string;
+  observation: string;
+};
+
+export type DevelopmentArea = {
+  id: string;
+  title: string;
+  reason: string;
+  desiredImprovement: string;
+  status: string;
+  updatedAt: string;
+  sessions: DevelopmentPractice[];
+};
+
+export async function loadDevelopmentRemote() {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to load your development areas." };
+
+  const { data: areas, error: areasError } = await supabase
+    .from("development_areas")
+    .select("id,title,reason,desired_improvement,status,updated_at")
+    .eq("owner_id", ownerId)
+    .neq("status", "archived")
+    .order("updated_at", { ascending: false });
+  if (areasError) return { ok: false as const, message: "Your development areas could not be loaded." };
+
+  const { data: sessions, error: sessionsError } = await supabase
+    .from("development_practice_sessions")
+    .select("id,development_area_id,session_date,activity,observation")
+    .eq("owner_id", ownerId)
+    .order("session_date", { ascending: false });
+  if (sessionsError) return { ok: false as const, message: "Your practice notes could not be loaded." };
+
+  return {
+    ok: true as const,
+    data: (areas ?? []).map((area) => ({
+      id: area.id,
+      title: area.title,
+      reason: area.reason,
+      desiredImprovement: area.desired_improvement,
+      status: area.status,
+      updatedAt: area.updated_at,
+      sessions: (sessions ?? [])
+        .filter((session) => session.development_area_id === area.id)
+        .map((session) => ({
+          id: session.id,
+          sessionDate: session.session_date,
+          activity: session.activity,
+          observation: session.observation,
+        })),
+    })),
+  };
+}
+
+export async function saveDevelopmentAreaRemote(area: Pick<DevelopmentArea, "id" | "title" | "reason" | "desiredImprovement" | "status">) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to save this development area." };
+  const { error } = await supabase.from("development_areas").upsert({
+    id: area.id,
+    owner_id: ownerId,
+    title: area.title,
+    reason: area.reason,
+    desired_improvement: area.desiredImprovement,
+    status: area.status,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "id" });
+  return error
+    ? { ok: false as const, message: "This development area could not be saved." }
+    : { ok: true as const };
+}
+
+export async function saveDevelopmentPracticeRemote(session: DevelopmentPractice & { developmentAreaId: string }) {
+  const { supabase, ownerId } = await getOwnerId();
+  if (!ownerId) return { ok: false as const, message: "Sign in to save this practice note." };
+  const { error } = await supabase.from("development_practice_sessions").upsert({
+    id: session.id,
+    owner_id: ownerId,
+    development_area_id: session.developmentAreaId,
+    session_date: session.sessionDate,
+    activity: session.activity,
+    observation: session.observation,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "id" });
+  return error
+    ? { ok: false as const, message: "This practice note could not be saved." }
     : { ok: true as const };
 }

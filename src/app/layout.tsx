@@ -1,14 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Manrope } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
 import { cn } from "@/lib/utils";
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "TIZOOMA",
@@ -19,8 +13,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F3F5F0" },
-    { media: "(prefers-color-scheme: dark)", color: "#171E1B" },
+    { media: "(prefers-color-scheme: light)", color: "#F3EDE3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1B1916" },
   ],
 };
 
@@ -30,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn(manrope.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn(GeistSans.variable)}>
       <body>
         <ThemeProvider
           attribute="class"

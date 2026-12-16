@@ -1,15 +1,11 @@
 "use client";
 
 import { Check, Plus, Search, Trash2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   createJournalId,
   JournalEntry,
-  loadJournalEntries,
-  loadWeeklyReflection,
-  saveJournalEntries,
-  saveWeeklyReflection,
   WeeklyReflection,
 } from "@/lib/journal";
 import {
@@ -18,37 +14,14 @@ import {
   deleteJournalEntryRemote,
 } from "@/lib/supabase/persistence";
 
-function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:journal-updated", callback);
-  window.addEventListener("tizooma:reflection-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:journal-updated", callback);
-    window.removeEventListener("tizooma:reflection-updated", callback);
-  };
-}
-
-function getSnapshot() {
-  return JSON.stringify({
-    entries: loadJournalEntries(),
-    reflection: loadWeeklyReflection(),
-  });
-}
-
-function JournalForm({
-  initialEntries,
-  initialReflection,
-}: {
-  initialEntries: JournalEntry[];
-  initialReflection: WeeklyReflection;
-}) {
-  const [entries, setEntries] = useState(initialEntries);
-  const [reflection, setReflection] = useState(initialReflection);
+function JournalForm() {
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [reflection, setReflection] = useState<WeeklyReflection>({ movedForward: "", difficult: "", learned: "", change: "", updatedAt: "" });
   const [search, setSearch] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -57,26 +30,22 @@ function JournalForm({
       if (result.ok) {
         setEntries(result.entries);
         if (result.reflection) setReflection(result.reflection);
-      }
+      } else setLoadError(result.message);
       setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setLoadError("Your journal could not be loaded. Check your connection and try again.");
+        setLoading(false);
+      }
     });
     return () => {
       active = false;
     };
   }, []);
 
-  function persistEntries(next: JournalEntry[]) {
-    const timestamped = next.map((entry) => ({
-      ...entry,
-      updatedAt: new Date().toISOString(),
-    }));
-    setEntries(timestamped);
-    saveJournalEntries(timestamped);
-  }
-
   function addEntry() {
     const today = new Date().toISOString().slice(0, 10);
-    persistEntries([
+    setEntries([
       ...entries,
       {
         id: createJournalId(),
@@ -96,20 +65,21 @@ function JournalForm({
 
   async function save() {
     setSaving(true);
-    persistEntries(entries);
-    const timestampedReflection = {
-      ...reflection,
-      updatedAt: new Date().toISOString(),
-    };
-    setReflection(timestampedReflection);
-    saveWeeklyReflection(timestampedReflection);
-    const remote = await saveJournalRemote(entries, timestampedReflection);
-    setSavedMessage(
-      remote.ok
+    try {
+      const timestampedReflection = {
+        ...reflection,
+        updatedAt: new Date().toISOString(),
+      };
+      setReflection(timestampedReflection);
+      const remote = await saveJournalRemote(entries, timestampedReflection);
+      setSavedMessage(remote.ok
         ? "Your journal and weekly reflection are saved privately."
-        : `${remote.message} A local copy is still available on this device.`,
-    );
-    setSaving(false);
+        : remote.message);
+    } catch {
+      setSavedMessage("Your journal could not be saved. Your edits remain here; try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const filteredEntries = entries.filter((entry) => {
@@ -124,6 +94,7 @@ function JournalForm({
           Loading your journal...
         </p>
       )}
+      {loadError && <p className="form-feedback form-feedback-error" role="alert">{loadError}</p>}
       <section className="journal-search">
         <Search aria-hidden="true" size={17} />
         <input
@@ -133,7 +104,7 @@ function JournalForm({
           placeholder="Search your journal"
           aria-label="Search journal"
         />
-        <Button type="button" onClick={addEntry}>
+        <Button type="button" onClick={addEntry} disabled={loading || Boolean(loadError)}>
           <Plus aria-hidden="true" size={16} />
           New entry
         </Button>
@@ -166,10 +137,16 @@ function JournalForm({
                   variant="ghost"
                   size="sm"
                   onClick={async () => {
-                    persistEntries(entries.filter((item) => item.id !== entry.id));
-                    const remote = await deleteJournalEntryRemote(entry.id);
-                    if (!remote.ok) {
-                      setSavedMessage(`${remote.message} The local view has been updated.`);
+                    const deleted = entry;
+                    setEntries(entries.filter((item) => item.id !== entry.id));
+                    try {
+                      const remote = await deleteJournalEntryRemote(entry.id);
+                      if (remote.ok) return;
+                      setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, deleted]);
+                      setSavedMessage(remote.message);
+                    } catch {
+                      setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, deleted]);
+                      setSavedMessage("This journal entry could not be deleted. It remains available.");
                     }
                   }}
                 >
@@ -231,7 +208,7 @@ function JournalForm({
         <p role="status" aria-live="polite">
           {savedMessage}
         </p>
-        <Button type="button" onClick={save} disabled={saving}>
+        <Button type="button" onClick={save} disabled={saving || loading || Boolean(loadError)}>
           <Check aria-hidden="true" size={16} />
           Save journal
         </Button>
@@ -241,25 +218,5 @@ function JournalForm({
 }
 
 export function JournalManager() {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => JSON.stringify({ entries: [], reflection: {} }),
-  );
-  const parsed = JSON.parse(snapshot);
-  return (
-    <JournalForm
-      key={snapshot}
-      initialEntries={parsed.entries ?? []}
-      initialReflection={
-        parsed.reflection ?? {
-          movedForward: "",
-          difficult: "",
-          learned: "",
-          change: "",
-          updatedAt: "",
-        }
-      }
-    />
-  );
+  return <JournalForm />;
 }

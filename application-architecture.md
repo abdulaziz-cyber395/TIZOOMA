@@ -1,8 +1,8 @@
-# Personal Growth Companion — Application Architecture
+# TIZOOMA — Application Architecture
 
 **Document status:** Approved baseline  
 **Version:** 1.0  
-**Decision date:** 14 December 2026  
+**Decision date:** 16 December 2026 (habit tracking product direction)
 **Project type:** Private, personal-use web application  
 **Primary constraint:** Free or very low-cost services, with simple deployment and minimal hosting administration.
 
@@ -15,6 +15,12 @@ This document records the agreed technical direction for the Personal Growth Com
 This is the technical architecture baseline. Detailed product behaviour, database tables, page designs and implementation choices will be documented separately as we define them.
 
 ## 2. Architecture decisions
+
+### Current product scope (approved 2026-12-16)
+
+TIZOOMA is primarily a private, single-owner habit-tracking application. The five product areas are Today, My Habits, Calendar, Statistics and Settings. This supersedes earlier product descriptions in this document; it does not change the approved Next.js, Supabase Auth/PostgreSQL, RLS, GitHub or Netlify architecture. Previously stored personal-development records and their security foundations are retained. Habit tables, pause history and dated session records are additive migrations; production records are not modified by this decision.
+
+The main data flow is authenticated owner → Next.js App Router page → Supabase client using the owner's authenticated session → owner-scoped RLS → habits, pause periods and session records. Completion figures are derived from saved schedules and records; the client is not trusted to select another owner.
 
 The following decisions are approved as the starting architecture:
 

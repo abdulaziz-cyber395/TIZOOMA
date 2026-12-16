@@ -1,5 +1,16 @@
 # TIZOOMA — Changelog
 
+## 2026-12-16
+
+- Promoted habit tracking to the primary product: Today, My Habits, Calendar, Statistics and Settings.
+- Added authenticated calendar/history and daily, weekly and monthly statistics experiences with honest comparisons.
+- Added factual personal milestones derived only from saved, eligible habit sessions.
+- Preserved legacy personal-development routes and user records while removing them from primary navigation.
+- Updated approved product requirements, information architecture, Today screen specification and decision log.
+- Kept habit schema changes additive and owner-scoped through Supabase RLS.
+- Reclaimed 497.2 MiB by clearing ignored `.next` output; generated build files were recreated for release validation.
+- Set the production build script to use Webpack after the default Turbopack build failed during page-data collection.
+
 ## 2026-12-14
 
 - Added a local-first Goals route with create, edit, status, delete and milestone support.

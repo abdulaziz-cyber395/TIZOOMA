@@ -1,14 +1,12 @@
 "use client";
 
 import { Check, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ChallengeStatus,
   emptyChallenge,
-  loadChallenges,
   PersonalChallenge,
-  saveChallenges,
 } from "@/lib/challenges";
 import {
   loadChallengesRemote,
@@ -16,24 +14,12 @@ import {
   deleteChallengeRemote,
 } from "@/lib/supabase/persistence";
 
-function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:challenges-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:challenges-updated", callback);
-  };
-}
-
-function getSnapshot() {
-  return JSON.stringify(loadChallenges());
-}
-
-function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChallenge[] }) {
-  const [challenges, setChallenges] = useState(initialChallenges);
+function ChallengesForm() {
+  const [challenges, setChallenges] = useState<PersonalChallenge[]>([]);
   const [savedMessage, setSavedMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -41,22 +27,18 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
       if (!active) return;
       if (result.ok) {
         setChallenges(result.data as PersonalChallenge[]);
-      }
+      } else setLoadError(result.message);
       setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setLoadError("Your challenges could not be loaded. Check your connection and try again.");
+        setLoading(false);
+      }
     });
     return () => {
       active = false;
     };
   }, []);
-
-  function persist(next: PersonalChallenge[]) {
-    const timestamped = next.map((item) => ({
-      ...item,
-      updatedAt: new Date().toISOString(),
-    }));
-    setChallenges(timestamped);
-    saveChallenges(timestamped);
-  }
 
   function update(id: string, update: Partial<PersonalChallenge>) {
     setChallenges((current) =>
@@ -65,29 +47,35 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
   }
 
   function addChallenge() {
-    persist([...challenges, emptyChallenge()]);
+    setChallenges([...challenges, emptyChallenge()]);
   }
 
   async function deleteChallenge(id: string) {
-    persist(challenges.filter((item) => item.id !== id));
-    const remote = await deleteChallengeRemote(id);
-    if (!remote.ok) {
-      setSavedMessage(`${remote.message} The local view has been updated.`);
+    const deleted = challenges.find((challenge) => challenge.id === id);
+    setChallenges(challenges.filter((item) => item.id !== id));
+    try {
+      const remote = await deleteChallengeRemote(id);
+      if (remote.ok) return;
+      if (deleted) setChallenges((current) => current.some((challenge) => challenge.id === id) ? current : [...current, deleted]);
+      setSavedMessage(remote.message);
+    } catch {
+      if (deleted) setChallenges((current) => current.some((challenge) => challenge.id === id) ? current : [...current, deleted]);
+      setSavedMessage("This challenge could not be deleted. It remains available.");
     }
   }
 
   async function save() {
     setSaving(true);
-    persist(challenges);
-    const remote = await saveChallengesRemote(
-      challenges as unknown as Array<Record<string, unknown>>,
-    );
-    setSavedMessage(
-      remote.ok
-        ? "Your challenge is saved privately."
-        : `${remote.message} A local copy is still available on this device.`,
-    );
-    setSaving(false);
+    try {
+      const remote = await saveChallengesRemote(
+        challenges as unknown as Array<Record<string, unknown>>,
+      );
+      setSavedMessage(remote.ok ? "Your challenge is saved privately." : remote.message);
+    } catch {
+      setSavedMessage("Your challenge could not be saved. Your edits remain here; try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -97,11 +85,12 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
           Loading your challenges...
         </p>
       )}
+      {loadError && <p className="form-feedback form-feedback-error" role="alert">{loadError}</p>}
       {challenges.length === 0 ? (
         <section className="goals-empty">
           <h2>Work through what is getting in the way</h2>
           <p>Capture the situation, examine it carefully and choose a practical next step.</p>
-          <Button type="button" onClick={addChallenge}>
+          <Button type="button" onClick={addChallenge} disabled={loading || Boolean(loadError)}>
             <Plus aria-hidden="true" size={16} />
             Work through a challenge
           </Button>
@@ -117,6 +106,7 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
                   variant="ghost"
                   size="sm"
                   onClick={() => deleteChallenge(challenge.id)}
+                  disabled={loading || saving}
                 >
                   <Trash2 aria-hidden="true" size={15} />
                   Delete
@@ -236,7 +226,7 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
               </div>
             </section>
           ))}
-          <Button type="button" variant="secondary" onClick={addChallenge}>
+          <Button type="button" variant="secondary" onClick={addChallenge} disabled={loading || saving || Boolean(loadError)}>
             <Plus aria-hidden="true" size={16} />
             Add another challenge
           </Button>
@@ -248,7 +238,7 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
           <p role="status" aria-live="polite">
             {savedMessage}
           </p>
-          <Button type="button" onClick={save} disabled={saving}>
+          <Button type="button" onClick={save} disabled={saving || loading || Boolean(loadError)}>
             <Check aria-hidden="true" size={16} />
             Save challenge
           </Button>
@@ -258,12 +248,4 @@ function ChallengesForm({ initialChallenges }: { initialChallenges: PersonalChal
   );
 }
 
-export function ChallengesManager() {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => "[]",
-  );
-  const initial = snapshot ? (JSON.parse(snapshot) as PersonalChallenge[]) : [];
-  return <ChallengesForm key={snapshot} initialChallenges={initial} />;
-}
+export function ChallengesManager() { return <ChallengesForm />; }

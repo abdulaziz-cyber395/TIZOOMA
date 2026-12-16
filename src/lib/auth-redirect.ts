@@ -5,6 +5,8 @@ const allowedPaths = [
   "/companion",
   "/direction",
   "/challenges",
+  "/development",
+  "/settings",
 ];
 
 export function getSafeAuthRedirect(value: string | null | undefined) {

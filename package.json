@@ -5,16 +5,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "validate:migration": "node scripts/validate-supabase-migration.cjs"
+    "validate:migration": "node scripts/validate-supabase-migration.cjs",
+    "test:habits": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test-habit-metrics.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
     "@radix-ui/react-slot": "^1.5.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",

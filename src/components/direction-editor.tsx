@@ -1,14 +1,12 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Archive, Plus, Save } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   createDirectionItem,
   DirectionItem,
-  loadPersonalDirection,
   PersonalDirection,
-  savePersonalDirection,
 } from "@/lib/personal-direction";
 import {
   loadPersonalDirectionRemote,
@@ -115,28 +113,12 @@ function ItemGroup({ title, description, items, onChange }: ItemGroupProps) {
   );
 }
 
-function subscribeToDirection(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("tizooma:direction-updated", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("tizooma:direction-updated", callback);
-  };
-}
-
-function getDirectionSnapshot() {
-  return JSON.stringify(loadPersonalDirection());
-}
-
-function getServerDirectionSnapshot() {
-  return "";
-}
-
-function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalDirection }) {
-  const [direction, setDirection] = useState<PersonalDirection>(initialDirection);
+function DirectionEditorForm() {
+  const [direction, setDirection] = useState<PersonalDirection>({ ownerName: "", vision: "", values: [], principles: [], updatedAt: null });
   const [savedMessage, setSavedMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -151,8 +133,15 @@ function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalD
           principles: result.data.principles as PersonalDirection["principles"],
           updatedAt: result.data.updatedAt,
         }));
+      } else if (!result.ok) {
+        setLoadError(result.message);
       }
       setLoading(false);
+    }).catch(() => {
+      if (active) {
+        setLoadError("Your direction could not be loaded. Check your connection and try again.");
+        setLoading(false);
+      }
     });
     return () => {
       active = false;
@@ -162,15 +151,15 @@ function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalD
   async function saveDirection(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
-    const saved = savePersonalDirection(direction);
-    setDirection(saved);
-    const remote = await savePersonalDirectionRemote(direction);
-    setSavedMessage(
-      remote.ok
-        ? "Your direction is saved privately."
-        : `${remote.message} A local copy is still available on this device.`,
-    );
-    setSaving(false);
+    try {
+      const remote = await savePersonalDirectionRemote(direction);
+      if (remote.ok) setDirection((current) => ({ ...current, updatedAt: new Date().toISOString() }));
+      setSavedMessage(remote.ok ? "Your direction is saved privately." : remote.message);
+    } catch {
+      setSavedMessage("Your direction could not be saved. Your edits remain here; try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -180,6 +169,8 @@ function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalD
           Loading your direction...
         </p>
       )}
+      {loadError && <p className="form-feedback form-feedback-error" role="alert">{loadError}</p>}
+      <fieldset className="direction-form-fields" disabled={loading || Boolean(loadError)}>
       <section className="direction-form-section">
         <label htmlFor="owner-name">Name</label>
         <input
@@ -224,12 +215,13 @@ function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalD
           setDirection((current) => ({ ...current, principles }))
         }
       />
+      </fieldset>
 
       <div className="direction-save-row">
         <p role="status" aria-live="polite">
           {savedMessage}
         </p>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || loading || Boolean(loadError)}>
           <Save aria-hidden="true" size={16} />
           Save direction
         </Button>
@@ -239,20 +231,5 @@ function DirectionEditorForm({ initialDirection }: { initialDirection: PersonalD
 }
 
 export function DirectionEditor() {
-  const snapshot = useSyncExternalStore(
-    subscribeToDirection,
-    getDirectionSnapshot,
-    getServerDirectionSnapshot,
-  );
-  const initialDirection = snapshot
-    ? (JSON.parse(snapshot) as PersonalDirection)
-    : {
-        ownerName: "",
-        vision: "",
-        values: [],
-        principles: [],
-        updatedAt: null,
-      };
-
-  return <DirectionEditorForm key={snapshot} initialDirection={initialDirection} />;
+  return <DirectionEditorForm />;
 }
